@@ -89,7 +89,39 @@ for (let i = 0; i < 26; i++) {
   var inputTelefono = document.getElementById('orderTelefono');
   var inputCiudad = document.getElementById('orderCiudad');
   var currentProduct = '';
-  var currentWa = '584127765070';
+  var currentWa = '584127765070'; // número de respaldo si la hoja no responde
+
+  // ---------- número de WhatsApp editable desde la hoja MYSK-CRM ----------
+  // Lee la celda B1 de la pestaña "Config" a través del Apps Script (doGet).
+  // Si falla o el número no es válido, se queda el de respaldo de arriba.
+  function formatearNumeroVisible(num){
+    // 584127765070 → 0412-776.50.70 (formato venezolano); otros países → +número
+    if (/^58\d{10}$/.test(num)) {
+      var n = '0' + num.slice(2);
+      return n.slice(0,4) + '-' + n.slice(4,7) + '.' + n.slice(7,9) + '.' + n.slice(9,11);
+    }
+    return '+' + num;
+  }
+  function aplicarNumeroWhatsApp(num){
+    currentWa = num;
+    document.querySelectorAll('.cta-btn[data-product]').forEach(function(btn){
+      btn.setAttribute('data-wa', num);
+    });
+    var footerWa = document.getElementById('footerWa');
+    if (footerWa) {
+      footerWa.href = 'https://wa.me/' + num;
+      footerWa.textContent = 'WhatsApp: ' + formatearNumeroVisible(num);
+    }
+  }
+  if (SHEET_WEBAPP_URL.indexOf('http') === 0 && window.fetch) {
+    fetch(SHEET_WEBAPP_URL + '?accion=config')
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        var num = String((data && data.whatsapp) || '').replace(/\D/g, '');
+        if (/^\d{10,15}$/.test(num)) aplicarNumeroWhatsApp(num);
+      })
+      .catch(function(){});
+  }
 
   document.querySelectorAll('.cta-btn[data-product]').forEach(function(btn){
     btn.addEventListener('click', function(){

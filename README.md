@@ -31,8 +31,10 @@ En producción: https://mysk-landing.vercel.app/ — cada push a `main` en GitHu
 └── apps-script/
     ├── meta-capi-purchase.gs      → envía el evento "Purchase" a la Conversions API
     │                                 de Meta cuando se registra una venta en la hoja
-    └── registro-ciudad.gs         → guarda el campo "Ciudad" del formulario en la
-                                      columna T (20) de la hoja MYSK-CRM
+    ├── registro-ciudad.gs         → guarda el campo "Ciudad" del formulario en la
+    │                                 columna T (20) de la hoja MYSK-CRM
+    └── config-whatsapp.gs         → doGet que devuelve el número de WhatsApp de la
+                                      celda B1 de la pestaña "Config" de MYSK-CRM
 ```
 
 Los archivos de `apps-script/` **no se despliegan**: son copia de respaldo/documentación del código que corre en el Apps Script real (dentro de la hoja MYSK-CRM). Cualquier cambio se pega a mano en Extensiones → Apps Script → `Código.gs`.
@@ -82,7 +84,8 @@ Luego abre la URL que indique la terminal (normalmente `http://localhost:3000` o
 
 ## Notas
 
-- El número de WhatsApp y el formato del mensaje de pedido están fijos en `js/main.js`, no se deben cambiar sin avisar.
+- **Número de WhatsApp:** se cambia sin tocar código, editando la celda B1 de la pestaña "Config" en MYSK-CRM. Al cargar, la landing lo pide al Apps Script (`?accion=config`) y lo aplica a los botones y al pie de página. Si la hoja no responde o el número no es válido, se usa el número de respaldo escrito en `index.html` (`data-wa`) y `js/main.js` (`currentWa`). Ver `apps-script/config-whatsapp.gs`.
+- El formato del mensaje de pedido está fijo en `js/main.js`, no se debe cambiar sin avisar.
 - WhatsApp se abre simulando un clic en un `<a target="_blank">`, no con `window.open()` (los navegadores lo bloquean como pop-up).
 - La variable `SHEET_WEBAPP_URL` en `js/main.js` apunta al Google Apps Script en producción — no reemplazar.
 - En el Apps Script: se escribe en la primera fila vacía (no `appendRow()`) y se usa el activador instalado `onEditInstalado` (no el `onEdit` simple).
