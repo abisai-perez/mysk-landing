@@ -89,11 +89,16 @@ for (let i = 0; i < 26; i++) {
   var inputTelefono = document.getElementById('orderTelefono');
   var inputCiudad = document.getElementById('orderCiudad');
   var currentProduct = '';
-  var currentWa = '584244178242'; // número de respaldo si la hoja no responde
+  var WA_RESPALDO = '584244178242'; // se usa si B1 está vacía o nada responde
+  var currentWa = WA_RESPALDO;
 
   // ---------- número de WhatsApp editable desde la hoja MYSK-CRM ----------
-  // Lee la celda B1 de la pestaña "Config" a través del Apps Script (doGet).
-  // Si falla o el número no es válido, se queda el de respaldo de arriba.
+  // El número activo vive en la celda B1 de la pestaña "Config". Orden:
+  //   1. Al instante: el último número conocido guardado en este navegador.
+  //   2. /api/whatsapp (función de Vercel con caché, responde en milisegundos).
+  //   3. Si esa falla: directo al Apps Script (más lento, ~2 s).
+  //   4. Si todo falla: se queda el número de arriba (o el guardado).
+  var CLAVE_WA_GUARDADO = 'mysk_wa';
   function formatearNumeroVisible(num){
     // 584244178242 → 0424-417.82.42 (formato venezolano); otros países → +número
     if (/^58\d{10}$/.test(num)) {
@@ -113,14 +118,50 @@ for (let i = 0; i < 26; i++) {
       footerWa.textContent = 'WhatsApp: ' + formatearNumeroVisible(num);
     }
   }
-  if (SHEET_WEBAPP_URL.indexOf('http') === 0 && window.fetch) {
-    fetch(SHEET_WEBAPP_URL + '?accion=config')
-      .then(function(r){ return r.json(); })
-      .then(function(data){
-        var num = String((data && data.whatsapp) || '').replace(/\D/g, '');
-        if (/^\d{10,15}$/.test(num)) aplicarNumeroWhatsApp(num);
+  function esNumeroValido(num){ return /^\d{10,15}$/.test(num); }
+
+  // 1. último número conocido, sin esperar a la red
+  try {
+    var guardado = localStorage.getItem(CLAVE_WA_GUARDADO) || '';
+    if (esNumeroValido(guardado)) aplicarNumeroWhatsApp(guardado);
+  } catch(e){}
+
+  // respuesta válida de la hoja: número → se usa y se guarda;
+  // vacío → B1 está vacía a propósito, se vuelve al número de respaldo
+  function usarRespuestaDeLaHoja(data){
+    var num = String((data && data.whatsapp) || '').replace(/\D/g, '');
+    if (esNumeroValido(num)) {
+      aplicarNumeroWhatsApp(num);
+      try { localStorage.setItem(CLAVE_WA_GUARDADO, num); } catch(e){}
+    } else {
+      aplicarNumeroWhatsApp(WA_RESPALDO);
+      try { localStorage.removeItem(CLAVE_WA_GUARDADO); } catch(e){}
+    }
+  }
+
+  function pedirJSON(url, tiempoMaximoMs){
+    var control = window.AbortController ? new AbortController() : null;
+    var temporizador = control ? setTimeout(function(){ control.abort(); }, tiempoMaximoMs) : null;
+    return fetch(url, control ? { signal: control.signal } : {})
+      .then(function(r){
+        if (temporizador) clearTimeout(temporizador);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }, function(err){
+        if (temporizador) clearTimeout(temporizador);
+        throw err;
+      });
+  }
+
+  if (window.fetch) {
+    pedirJSON('/api/whatsapp', 4000)
+      .catch(function(){
+        // 3. la función de Vercel no respondió: directo al Apps Script
+        if (SHEET_WEBAPP_URL.indexOf('http') !== 0) throw new Error('sin Apps Script');
+        return pedirJSON(SHEET_WEBAPP_URL + '?accion=config', 10000);
       })
-      .catch(function(){});
+      .then(usarRespuestaDeLaHoja)
+      .catch(function(){}); // 4. todo falló: se queda el número que ya estaba
   }
 
   document.querySelectorAll('.cta-btn[data-product]').forEach(function(btn){

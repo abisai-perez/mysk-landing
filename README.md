@@ -9,6 +9,9 @@ En producción: https://mysk-landing.vercel.app/ — cada push a `main` en GitHu
 ```
 .
 ├── index.html          → estructura HTML; incluye el Píxel de Meta en <head>
+├── api/
+│   └── whatsapp.js     → función de Vercel (GET /api/whatsapp): pide el número de
+│                          WhatsApp al Apps Script y lo guarda 60 s en el caché de Vercel
 ├── css/
 │   └── styles.css      → todos los estilos del sitio
 ├── js/
@@ -84,7 +87,13 @@ Luego abre la URL que indique la terminal (normalmente `http://localhost:3000` o
 
 ## Notas
 
-- **Número de WhatsApp:** se cambia sin tocar código, editando la celda B1 de la pestaña "Config" en MYSK-CRM. Al cargar, la landing lo pide al Apps Script (`?accion=config`) y lo aplica a los botones y al pie de página. Si la hoja no responde o el número no es válido, se usa el número de respaldo escrito en `index.html` (`data-wa`) y `js/main.js` (`currentWa`). Ver `apps-script/config-whatsapp.gs`.
+- **Número de WhatsApp:** se cambia sin tocar código, editando la celda B1 de la pestaña "Config" en MYSK-CRM (los cambios se ven en ~1 minuto, por el caché). Al cargar, la landing:
+  1. aplica al instante el último número que guardó en ese navegador (`localStorage`, clave `mysk_wa`);
+  2. lo pide a `/api/whatsapp` (función de Vercel con caché, responde en milisegundos);
+  3. si esa falla, lo pide directo al Apps Script (`?accion=config`, ~2 s);
+  4. si todo falla, se queda con el número de respaldo escrito en `index.html` (`data-wa`) y `js/main.js` (`WA_RESPALDO`).
+
+  Si B1 está vacía, se usa el número de respaldo. Ver `api/whatsapp.js` y `apps-script/config-whatsapp.gs`.
 - El formato del mensaje de pedido está fijo en `js/main.js`, no se debe cambiar sin avisar.
 - WhatsApp se abre simulando un clic en un `<a target="_blank">`, no con `window.open()` (los navegadores lo bloquean como pop-up).
 - La variable `SHEET_WEBAPP_URL` en `js/main.js` apunta al Google Apps Script en producción — no reemplazar.
