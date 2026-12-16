@@ -89,13 +89,13 @@ for (let i = 0; i < 26; i++) {
   var inputTelefono = document.getElementById('orderTelefono');
   var inputCiudad = document.getElementById('orderCiudad');
   var currentProduct = '';
-  var currentWa = '584127765070'; // número de respaldo si la hoja no responde
+  var currentWa = '584244178242'; // número de respaldo si la hoja no responde
 
   // ---------- número de WhatsApp editable desde la hoja MYSK-CRM ----------
   // Lee la celda B1 de la pestaña "Config" a través del Apps Script (doGet).
   // Si falla o el número no es válido, se queda el de respaldo de arriba.
   function formatearNumeroVisible(num){
-    // 584127765070 → 0412-776.50.70 (formato venezolano); otros países → +número
+    // 584244178242 → 0424-417.82.42 (formato venezolano); otros países → +número
     if (/^58\d{10}$/.test(num)) {
       var n = '0' + num.slice(2);
       return n.slice(0,4) + '-' + n.slice(4,7) + '.' + n.slice(7,9) + '.' + n.slice(9,11);
