@@ -89,7 +89,7 @@ for (let i = 0; i < 26; i++) {
   var inputTelefono = document.getElementById('orderTelefono');
   var inputCiudad = document.getElementById('orderCiudad');
   var currentProduct = '';
-  var currentWa = '584244178242';
+  var currentWa = '584127765070';
 
   document.querySelectorAll('.cta-btn[data-product]').forEach(function(btn){
     btn.addEventListener('click', function(){
